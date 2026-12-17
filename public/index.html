@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal IECVK • Gestão 2027</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/estilos.css">
+</head>
+<body>
+  <!-- Tela de Autenticação -->
+  <div id="authScreen" class="auth-screen hidden" aria-live="polite">
+    <div class="auth-card">
+      <div class="auth-hero">
+        <img src="/logo.png" alt="Logo da IECVK" class="auth-logo">
+        <div>
+          <span class="auth-eyebrow">Igreja Congregacional de Vila Kennedy</span>
+          <h1>Portal IECVK</h1>
+          <p class="auth-motto">Uma família <em>de amor e fé</em></p>
+          <small>Gestão 2027 • Acesso restrito</small>
+        </div>
+      </div>
+
+      <div class="auth-form">
+        <div class="auth-tabs" role="tablist" aria-label="Modo de acesso">
+          <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true">Entrar</button>
+          <button type="button" class="auth-tab" id="tabRegister" role="tab" aria-selected="false">Criar conta pessoal</button>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <h2>Entrar no portal</h2>
+          <p class="auth-sub">Acesse com sua conta pessoal para consultar e lançar informações.</p>
+
+          <div id="loginError" class="form-error hidden" role="alert"></div>
+
+          <label>
+            E-mail
+            <input id="loginEmail" name="email" type="email" autocomplete="username" placeholder="seuemail@exemplo.com" required>
+          </label>
+
+          <label>
+            Senha
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+          </label>
+
+          <button type="submit" id="loginSubmit" class="btn primary full-btn">Entrar</button>
+        </form>
+
+        <form id="registerForm" class="hidden" novalidate>
+          <h2>Criar conta pessoal</h2>
+          <p class="auth-sub">Todas as informações são compartilhadas entre os membros; apenas você (ou o Administrador Geral) pode editar ou excluir o que lançar.</p>
+
+          <div id="registerError" class="form-error hidden" role="alert"></div>
+
+          <label>
+            Nome completo
+            <input id="registerName" name="name" type="text" autocomplete="name" placeholder="Seu nome" required>
+          </label>
+
+          <label>
+            E-mail
+            <input id="registerEmail" name="email" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
+          </label>
+
+          <label>
+            Senha (mínimo 6 caracteres)
+            <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="6" placeholder="Crie uma senha" required>
+          </label>
+
+          <button type="submit" id="registerSubmit" class="btn primary full-btn">Criar minha conta</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portal Principal -->
+  <div id="appShell" class="shell hidden">
+    <header class="topbar">
+      <button type="button" class="brand-btn" id="brandHomeBtn" aria-label="Ir para Visão geral">
+        <img id="logo" src="/logo.png" alt="Logo da IECVK">
+        <span class="brand-text">
+          <strong>Portal IECVK</strong>
+          <small>Gestão 2027</small>
+        </span>
+      </button>
+
+      <div class="top-search-wrap">
+        <input
+          id="sectionSearch"
+          type="search"
+          aria-label="Buscar seção"
+          placeholder="Buscar seção..."
+          list="pagesList"
+          autocomplete="off"
+        >
+        <datalist id="pagesList"></datalist>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="pill-btn" id="noticesQuickBtn" aria-label="Ir para Comunicados">
+          Avisos
+        </button>
+
+        <div class="user-menu-wrap">
+          <button type="button" class="user-pill" id="userMenuBtn" aria-haspopup="true" aria-expanded="false">
+            <span class="user-avatar" id="userAvatar">PR</span>
+            <span class="user-meta">
+              <strong id="userNameTop">Usuário</strong>
+              <small id="userRoleTop">Perfil</small>
+            </span>
+          </button>
+          <div class="user-dropdown hidden" id="userDropdown" role="menu">
+            <div class="user-dropdown-head">
+              <strong id="userDropdownName">Usuário</strong>
+              <small id="userDropdownEmail">email@iecvk.org.br</small>
+              <span class="role-badge" id="userDropdownRole">Perfil</span>
+            </div>
+            <button type="button" class="dropdown-item" id="goSettingsBtn" role="menuitem">Configurações e conta</button>
+            <button type="button" class="dropdown-item danger" id="logoutBtn" role="menuitem">Sair do portal</button>
+          </div>
+        </div>
+
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu">Menu</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <nav id="menu" class="side-rail" aria-label="Navegação principal"></nav>
+
+      <main class="main-content">
+        <div id="pageHeader" class="page-head"></div>
+        <div id="view" class="view-area" aria-live="polite"></div>
+        <footer class="shell-footer">
+          <span>IECVK</span>
+          <span class="sep">/</span>
+          <span>Portal administrativo</span>
+          <span class="sep">•</span>
+          <span>Gestão 2027</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal padrão do sistema -->
+  <dialog id="modalBox" class="modal"></dialog>
+
+  <!-- Toast de notificações -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
