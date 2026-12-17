@@ -903,14 +903,8 @@ async function renderDirectory() {
 
   els.view.innerHTML = `
     <div class="filter-bar">
-      <input id="filterSearch" class="search-pill" type="search" placeholder="Buscar em diretoria da igreja..." value="${esc(state.search)}">
+      <input id="filterSearch" class="search-pill" type="search" placeholder="Buscar por nome ou cargo..." value="${esc(state.search)}">
       <div class="filter-right">
-        <select id="filterGroup" class="select-pill" aria-label="Filtrar por grupo">
-          <option value="">Todos os grupos</option>
-          ${state.options.directoryGroups
-            .map((g) => `<option value="${esc(g)}" ${state.filterGroup === g ? 'selected' : ''}>${esc(g)}</option>`)
-            .join('')}
-        </select>
         <select id="filterYear" class="select-pill" aria-label="Filtrar por ano">
           <option value="all" ${state.filterYear === 'all' ? 'selected' : ''}>Todos os anos</option>
           ${data.years
@@ -936,8 +930,12 @@ async function renderDirectory() {
                       : `<div class="person-photo">${esc(initials(p.name))}</div>`
                   }
                   <h3>${esc(p.name)}</h3>
-                  <p class="person-role">${esc(p.role_title)}</p>
-                  <span class="dark-pill-tag">${esc(p.group_name)}</span>
+                  ${
+                    p.group_name
+                      ? `<p class="person-role">${esc(p.role_title)}</p>
+                         <span class="dark-pill-tag">${esc(p.group_name)}</span>`
+                      : `<span class="dark-pill-tag" style="margin-top:12px">${esc(p.role_title)}</span>`
+                  }
                   ${authorLineHtml(p)}
                   ${
                     canEdItem || canDelItem
@@ -1396,19 +1394,16 @@ function openFormModal(existingItem) {
     isMultipart = true;
     fieldsHtml = `
       <label>Nome completo
-        <input name="name" type="text" value="${esc(existingItem?.name || '')}" required>
+        <input name="name" type="text" value="${esc(existingItem?.name || '')}" placeholder="Ex.: Carlos Lima" required>
       </label>
       <div class="form-grid-2">
+        <label>Cargo ou função
+          <input name="role_title" type="text" value="${esc(existingItem?.role_title || '')}" placeholder="Ex.: Presidente, Tesoureiro, Louvor..." required>
+        </label>
         <label>Ano da gestão
           <input name="year" type="number" min="1900" max="2100" value="${esc(existingItem?.year || (state.filterYear === 'all' ? '2027' : state.filterYear))}" required>
         </label>
-        <label>Grupo
-          <select name="group_name">${optHtml(state.options.directoryGroups, existingItem?.group_name || 'Diretoria')}</select>
-        </label>
       </div>
-      <label>Cargo ou função
-        <input name="role_title" type="text" value="${esc(existingItem?.role_title || '')}" required>
-      </label>
       <label>Foto (opcional • JPG, PNG ou WebP até 5 MB)
         <input name="photo" type="file" accept="image/jpeg,image/png,image/webp">
       </label>

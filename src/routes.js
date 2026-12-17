@@ -705,11 +705,11 @@ export async function handleApiRequest(db, req, res, url) {
 
       const name = cleanStr(fields.name, 140);
       const year = cleanStr(fields.year, 4);
-      const groupName = cleanStr(fields.group_name, 40);
+      const groupName = cleanStr(fields.group_name || '', 60);
       const roleTitle = cleanStr(fields.role_title, 120);
 
-      if (!name || !/^\d{4}$/.test(year) || !ALLOWED_VALUES.directoryGroups.includes(groupName) || !roleTitle) {
-        return sendError(res, 400, 'Preencha nome, ano (4 dígitos), grupo e cargo/função.');
+      if (!name || !/^\d{4}$/.test(year) || !roleTitle) {
+        return sendError(res, 400, 'Preencha nome, ano (4 dígitos) e cargo ou função.');
       }
 
       let photoFileId = null;
@@ -748,11 +748,11 @@ export async function handleApiRequest(db, req, res, url) {
 
       const name = cleanStr(fields.name, 140);
       const year = cleanStr(fields.year, 4);
-      const groupName = cleanStr(fields.group_name, 40);
+      const groupName = cleanStr(fields.group_name ?? existing.group_name ?? '', 60);
       const roleTitle = cleanStr(fields.role_title, 120);
       const removePhoto = fields.remove_photo === 'true' || fields.remove_photo === true;
 
-      if (!name || !/^\d{4}$/.test(year) || !ALLOWED_VALUES.directoryGroups.includes(groupName) || !roleTitle) {
+      if (!name || !/^\d{4}$/.test(year) || !roleTitle) {
         return sendError(res, 400, 'Dados inválidos para o membro da diretoria.');
       }
 

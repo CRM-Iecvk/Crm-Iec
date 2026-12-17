@@ -201,3 +201,23 @@ test('CF Pages Function: upload multipart de PDF em chunks no D1 + entrega priva
   assert.equal(okFile.status, 200);
   assert.equal(okFile.headers.get('content-type'), 'application/pdf');
 });
+
+test('CF Pages Function: cadastra membro da Diretoria com cargo livre (sem grupo pré-selecionado)', async () => {
+  const adminLogin = await callCf('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'admin@iecvk.org.br', password: 'cf-admin-2027' }
+  });
+  const adminCookie = adminLogin.headers.get('set-cookie').split(';')[0];
+
+  const fd = new FormData();
+  fd.set('name', 'José Almeida');
+  fd.set('year', '2027');
+  fd.set('role_title', 'Tesoureiro Geral');
+
+  const res = await callCf('/api/directory', { method: 'POST', cookie: adminCookie, body: fd });
+  assert.equal(res.status, 201);
+  const member = (await res.json()).item;
+  assert.equal(member.name, 'José Almeida');
+  assert.equal(member.role_title, 'Tesoureiro Geral');
+  assert.equal(member.group_name, '');
+});
