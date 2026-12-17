@@ -607,6 +607,10 @@ async function ensureDatabaseReady(env) {
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS app_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )`,
     'CREATE INDEX IF NOT EXISTS idx_agenda_date ON agenda_events(event_date, event_time)',
     'CREATE INDEX IF NOT EXISTS idx_minutes_date ON minutes(meeting_date DESC)',
     'CREATE INDEX IF NOT EXISTS idx_directory_year ON directory_members(year, group_name)',
@@ -617,97 +621,79 @@ async function ensureDatabaseReady(env) {
 
   const countRow = await env.DB.prepare('SELECT COUNT(*) AS count FROM users').first();
   if (!countRow || Number(countRow.count) === 0) {
-    const adminName = env.ADMIN_NAME || 'Pr. Roberto Mendes';
+    const adminName = env.ADMIN_NAME || 'Administrador Geral';
     const adminEmail = (env.ADMIN_EMAIL || 'pastor@iecvk.org.br').toLowerCase();
     const adminPass = env.ADMIN_PASSWORD || 'iecvk2027';
 
     const adminHash = await hashPassword(adminPass);
-    const inserted = await env.DB.prepare(
+    await env.DB.prepare(
       'INSERT INTO users (name, email, password_hash, role, active) VALUES (?, ?, ?, ?, 1)'
     )
       .bind(adminName, adminEmail, adminHash, 'pastor')
       .run();
-    const adminId = Number(inserted.meta?.last_row_id || 1);
 
-    const seedStmts = [
-      // Agenda
-      env.DB.prepare('INSERT INTO agenda_events (title, event_date, event_time, location, created_by) VALUES (?, ?, ?, ?, ?)').bind('Escola Bíblica Dominical', '2027-03-07', '10:00', 'Templo', adminId),
-      env.DB.prepare('INSERT INTO agenda_events (title, event_date, event_time, location, created_by) VALUES (?, ?, ?, ?, ?)').bind('Culto de domingo', '2027-03-07', '18:00', 'Templo', adminId),
-      env.DB.prepare('INSERT INTO agenda_events (title, event_date, event_time, location, created_by) VALUES (?, ?, ?, ?, ?)').bind('Culto de quinta-feira', '2027-03-11', '19:30', 'Templo', adminId),
-      env.DB.prepare('INSERT INTO agenda_events (title, event_date, event_time, location, created_by) VALUES (?, ?, ?, ?, ?)').bind('Classe de batismo', '2027-03-14', '10:00', 'Sala 1', adminId),
-      // Pedidos de arte
-      env.DB.prepare('INSERT INTO art_requests (title, deadline, ministry, format, assignee, status, briefing, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind('Culto de Missões', '2027-03-12', 'Missões', 'Feed', 'Comunicação', 'Em produção', 'Convite para o culto.', adminId),
-      env.DB.prepare('INSERT INTO art_requests (title, deadline, ministry, format, assignee, status, briefing, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind('Classe de batismo', '2027-03-08', 'EBD', 'Stories', 'Comunicação', 'Recebido', 'Divulgação das inscrições.', adminId),
-      // Planejamento semestral
-      env.DB.prepare('INSERT INTO semester_plans (project, period, team, objective, created_by) VALUES (?, ?, ?, ?, ?)').bind('Formação de professores', '1º semestre', 'EBD', 'Organizar um encontro de capacitação.', adminId),
-      env.DB.prepare('INSERT INTO semester_plans (project, period, team, objective, created_by) VALUES (?, ?, ?, ?, ?)').bind('Encontro de jovens', '2º semestre', 'Juventude', 'Preparar o retiro.', adminId),
-      // Escalas
-      env.DB.prepare('INSERT INTO schedules (team, schedule_date, schedule_time, members, created_by) VALUES (?, ?, ?, ?, ?)').bind('Recepção', '2027-03-07', '18:00', 'Ana e Carlos', adminId),
-      env.DB.prepare('INSERT INTO schedules (team, schedule_date, schedule_time, members, created_by) VALUES (?, ?, ?, ?, ?)').bind('Louvor', '2027-03-07', '18:00', 'Equipe A', adminId),
-      // Diretoria
-      env.DB.prepare('INSERT INTO directory_members (name, year, group_name, role_title, created_by) VALUES (?, ?, ?, ?, ?)').bind('Carlos Lima', '2027', 'Diretoria', 'Presidente', adminId),
-      env.DB.prepare('INSERT INTO directory_members (name, year, group_name, role_title, created_by) VALUES (?, ?, ?, ?, ?)').bind('Ana Souza', '2027', 'Diretoria', 'Secretária', adminId),
-      env.DB.prepare('INSERT INTO directory_members (name, year, group_name, role_title, created_by) VALUES (?, ?, ?, ?, ?)').bind('Marcos Silva', '2027', 'Presbitério', 'Presbítero', adminId),
-      env.DB.prepare('INSERT INTO directory_members (name, year, group_name, role_title, created_by) VALUES (?, ?, ?, ?, ?)').bind('Clara Reis', '2027', 'Liderança', 'Escola Bíblica Dominical', adminId),
-      env.DB.prepare('INSERT INTO directory_members (name, year, group_name, role_title, created_by) VALUES (?, ?, ?, ?, ?)').bind('Daniel Alves', '2027', 'Liderança', 'Louvor', adminId),
-      env.DB.prepare('INSERT INTO directory_members (name, year, group_name, role_title, created_by) VALUES (?, ?, ?, ?, ?)').bind('Lucas Gomes', '2027', 'Presbitério', 'Presbítero', adminId),
-      // Comunicados
-      env.DB.prepare('INSERT INTO notices (subject, notice_date, audience, message, author_label, created_by) VALUES (?, ?, ?, ?, ?, ?)').bind(
-        'Início da classe de batismo',
-        '2027-03-05',
-        'Liderança e Diretoria Geral',
-        'A nova turma começa em 14 de março, às 10h, na sala 1. Peço aos líderes que encaminhem os nomes dos interessados à secretaria até o dia 11.',
-        'Pastor',
-        adminId
-      ),
-      env.DB.prepare('INSERT INTO notices (subject, notice_date, audience, message, author_label, created_by) VALUES (?, ?, ?, ?, ?, ?)').bind(
-        'Reunião da diretoria',
-        '2027-03-01',
-        'Diretoria Geral',
-        'Vamos revisar a programação do semestre. Enviem as pautas à secretaria até sexta-feira.',
-        'Pastor',
-        adminId
-      )
-    ];
+    // Marca limpeza como concluída em bancos novos (que já nascem 100% zerados)
+    await env.DB.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('cleaned_sample_seed_v1', '1')").run();
+  } else {
+    // Limpeza única para bancos D1 já criados anteriormente com dados ilustrativos (preserva contas e lançamentos reais)
+    const cleaned = await env.DB.prepare("SELECT value FROM app_meta WHERE key = 'cleaned_sample_seed_v1'").first();
+    if (!cleaned) {
+      const sampleFileRows =
+        (
+          await env.DB.prepare(
+            "SELECT id FROM files WHERE original_name IN ('Ata_002_Reuniao_de_membros_2027-02-21.pdf', 'Ata_001_Reuniao_de_membros_2027-01-17.pdf')"
+          ).all()
+        ).results || [];
 
-    await env.DB.batch(seedStmts);
+      await env.DB.batch([
+        env.DB.prepare(
+          `DELETE FROM agenda_events WHERE
+            (title = 'Escola Bíblica Dominical' AND event_date = '2027-03-07' AND event_time = '10:00') OR
+            (title = 'Culto de domingo' AND event_date = '2027-03-07' AND event_time = '18:00') OR
+            (title = 'Culto de quinta-feira' AND event_date = '2027-03-11' AND event_time = '19:30') OR
+            (title = 'Classe de batismo' AND event_date = '2027-03-14' AND event_time = '10:00')`
+        ),
+        env.DB.prepare(
+          `DELETE FROM art_requests WHERE
+            (title = 'Culto de Missões' AND deadline = '2027-03-12' AND ministry = 'Missões') OR
+            (title = 'Classe de batismo' AND deadline = '2027-03-08' AND ministry = 'EBD')`
+        ),
+        env.DB.prepare(
+          `DELETE FROM semester_plans WHERE
+            (project = 'Formação de professores' AND period = '1º semestre' AND team = 'EBD') OR
+            (project = 'Encontro de jovens' AND period = '2º semestre' AND team = 'Juventude')`
+        ),
+        env.DB.prepare(
+          `DELETE FROM schedules WHERE
+            (team = 'Recepção' AND schedule_date = '2027-03-07' AND members = 'Ana e Carlos') OR
+            (team = 'Louvor' AND schedule_date = '2027-03-07' AND members = 'Equipe A')`
+        ),
+        env.DB.prepare(
+          `DELETE FROM minutes WHERE
+            (title = 'Ata 002 • Reunião de membros' AND meeting_date = '2027-02-21') OR
+            (title = 'Ata 001 • Reunião de membros' AND meeting_date = '2027-01-17')`
+        ),
+        env.DB.prepare(
+          `DELETE FROM directory_members WHERE year = '2027' AND (
+            (name = 'Carlos Lima' AND role_title = 'Presidente') OR
+            (name = 'Ana Souza' AND role_title = 'Secretária') OR
+            (name = 'Marcos Silva' AND role_title = 'Presbítero') OR
+            (name = 'Clara Reis' AND role_title = 'Escola Bíblica Dominical') OR
+            (name = 'Daniel Alves' AND role_title = 'Louvor') OR
+            (name = 'Lucas Gomes' AND role_title = 'Presbítero')
+          )`
+        ),
+        env.DB.prepare(
+          `DELETE FROM notices WHERE
+            (subject = 'Início da classe de batismo' AND notice_date = '2027-03-05') OR
+            (subject = 'Reunião da diretoria' AND notice_date = '2027-03-01')`
+        ),
+        env.DB.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('cleaned_sample_seed_v1', '1')")
+      ]);
 
-    // Atas ilustrativas com PDF válido no armazenamento privado
-    const sampleMinutes = [
-      {
-        title: 'Ata 002 • Reunião de membros',
-        meeting_date: '2027-02-21',
-        meeting_type: 'Ordinária',
-        agenda: 'Planejamento do semestre',
-        filename: 'Ata_002_Reuniao_de_membros_2027-02-21.pdf'
-      },
-      {
-        title: 'Ata 001 • Reunião de membros',
-        meeting_date: '2027-01-17',
-        meeting_type: 'Extraordinária',
-        agenda: 'Composição das equipes',
-        filename: 'Ata_001_Reuniao_de_membros_2027-01-17.pdf'
+      for (const f of sampleFileRows) {
+        await deletePrivateFile(env, f.id);
       }
-    ];
-
-    for (const m of sampleMinutes) {
-      const pdfBytes = buildSampleMinutePdf({
-        title: m.title,
-        date: m.meeting_date.split('-').reverse().join('/'),
-        type: m.meeting_type,
-        agenda: m.agenda
-      });
-      const saved = await savePrivateFile(env, {
-        bytes: pdfBytes,
-        originalName: m.filename,
-        category: 'minutes_pdf',
-        uploadedBy: adminId
-      });
-      await env.DB.prepare(
-        'INSERT INTO minutes (title, meeting_date, meeting_type, agenda, file_id, created_by) VALUES (?, ?, ?, ?, ?, ?)'
-      )
-        .bind(m.title, m.meeting_date, m.meeting_type, m.agenda, saved.id, adminId)
-        .run();
     }
   }
 

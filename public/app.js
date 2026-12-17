@@ -29,6 +29,9 @@ const MONTHS = [
 
 const DOW_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
+const TODAY_NOW = new Date();
+const TODAY_ISO = `${TODAY_NOW.getFullYear()}-${String(TODAY_NOW.getMonth() + 1).padStart(2, '0')}-${String(TODAY_NOW.getDate()).padStart(2, '0')}`;
+
 const state = {
   user: null,
   roles: {},
@@ -41,12 +44,12 @@ const state = {
     artStatuses: ['Recebido', 'Em produção', 'Entregue']
   },
   page: 0,
-  focusDate: '2027-03-07',
-  calYear: 2027,
-  calMonth: 2, // Março (0-based)
+  focusDate: TODAY_ISO,
+  calYear: TODAY_NOW.getFullYear(),
+  calMonth: TODAY_NOW.getMonth(),
   calDay: '',
   search: '',
-  filterYear: '2027',
+  filterYear: 'all',
   filterGroup: '',
   filterStatus: '',
   filterPeriod: '',
@@ -413,7 +416,7 @@ function renderDashboardFromCache() {
       <p>${esc(latest.message)}</p>
       <small class="notice-audience">Para ${esc(latest.audience)}</small>
     `
-    : '<p style="margin-top:18px;color:var(--muted)">Nenhum comunicado disponível para o seu perfil.</p>';
+    : '<p style="margin-top:18px;color:var(--muted)">Nenhum comunicado publicado ainda.</p>';
 
   els.view.innerHTML = `
     <div class="board">

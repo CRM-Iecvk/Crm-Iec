@@ -65,7 +65,7 @@ test('Bloqueia acesso não autenticado à API e aos arquivos privados', async ()
   assert.equal(r3.status, 401);
 });
 
-test('Banco inicial cria apenas o Administrador Geral (sem contas de teste)', async () => {
+test('Banco inicial cria apenas o Administrador Geral e nasce 100% zerado (sem dados de exemplo)', async () => {
   const { cookie, user } = await loginAs('admin@iecvk.org.br', 'admin-secret-2027');
   assert.equal(user.role, 'pastor');
 
@@ -74,6 +74,11 @@ test('Banco inicial cria apenas o Administrador Geral (sem contas de teste)', as
   const users = (await usersRes.json()).items;
   assert.equal(users.length, 1);
   assert.equal(users[0].email, 'admin@iecvk.org.br');
+
+  const dash = await (await fetch(`${baseUrl}/api/dashboard`, { headers: { Cookie: cookie } })).json();
+  assert.equal(dash.events.length, 0);
+  assert.equal(dash.recentMinutes.length, 0);
+  assert.equal(dash.latestNotice, null);
 });
 
 test('Informações são compartilhadas entre membros; outro membro vê mas NÃO consegue editar nem excluir', async () => {
@@ -111,12 +116,27 @@ test('Informações são compartilhadas entre membros; outro membro vê mas NÃO
   assert.equal(artRes.status, 201);
   const mariaArt = (await artRes.json()).item;
 
-  // João VÊ o evento de Maria, o pedido de arte de Maria e TODOS os comunicados compartilhados
+  // Admin cria um comunicado e João (membro comum) consegue visualizar
+  const { cookie: adminCookie0 } = await loginAs('admin@iecvk.org.br', 'admin-secret-2027');
+  const noticeRes = await fetch(`${baseUrl}/api/notices`, {
+    method: 'POST',
+    headers: { Cookie: adminCookie0, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      subject: 'Aviso Geral',
+      notice_date: '2027-03-21',
+      audience: 'Diretoria Geral',
+      message: 'Comunicado compartilhado com todos.'
+    })
+  });
+  assert.equal(noticeRes.status, 201);
+
+  // João VÊ o evento de Maria, o pedido de arte de Maria e o comunicado compartilhado
   const joaoAgenda = (await (await fetch(`${baseUrl}/api/agenda`, { headers: { Cookie: joaoCookie } })).json()).items;
   assert.ok(joaoAgenda.some((e) => e.id === mariaEvent.id && e.created_by_name === 'Maria Silva'));
 
   const joaoNotices = (await (await fetch(`${baseUrl}/api/notices`, { headers: { Cookie: joaoCookie } })).json()).items;
-  assert.ok(joaoNotices.length >= 2, 'Todos os comunicados devem ser compartilhados entre os membros');
+  assert.equal(joaoNotices.length, 1);
+  assert.equal(joaoNotices[0].subject, 'Aviso Geral');
 
   // João NÃO consegue EDITAR o evento de Maria -> 403
   const joaoEditEvent = await fetch(`${baseUrl}/api/agenda/${mariaEvent.id}`, {

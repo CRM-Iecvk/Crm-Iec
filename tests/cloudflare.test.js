@@ -93,7 +93,7 @@ test('CF Pages Function: retorna 503 informativo se binding DB não existir', as
   assert.match(data.error, /DB/);
 });
 
-test('CF Pages Function: auto-inicializa D1, faz login do Admin Geral e serve PDF privado', async () => {
+test('CF Pages Function: auto-inicializa D1 100% zerado (sem dados de exemplo) e faz login do Admin Geral', async () => {
   const loginRes = await callCf('/api/auth/login', {
     method: 'POST',
     body: { email: 'admin@iecvk.org.br', password: 'cf-admin-2027' }
@@ -106,15 +106,9 @@ test('CF Pages Function: auto-inicializa D1, faz login do Admin Geral e serve PD
   const dashRes = await callCf('/api/dashboard', { cookie: adminCookie });
   assert.equal(dashRes.status, 200);
   const dash = await dashRes.json();
-  assert.equal(dash.recentMinutes.length, 2);
-  assert.ok(dash.recentMinutes[0].file_id);
-
-  // Busca o PDF privado da ata inicial
-  const pdfRes = await callCf(`/api/files/${dash.recentMinutes[0].file_id}`, { cookie: adminCookie });
-  assert.equal(pdfRes.status, 200);
-  assert.equal(pdfRes.headers.get('content-type'), 'application/pdf');
-  const bytes = new Uint8Array(await pdfRes.arrayBuffer());
-  assert.equal(new TextDecoder().decode(bytes.subarray(0, 5)), '%PDF-');
+  assert.equal(dash.events.length, 0);
+  assert.equal(dash.recentMinutes.length, 0);
+  assert.equal(dash.latestNotice, null);
 });
 
 test('CF Pages Function: conta pessoal vê tudo compartilhado, mas não edita nem exclui lançamento alheio', async () => {

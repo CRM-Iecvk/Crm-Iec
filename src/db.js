@@ -3,7 +3,6 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { DB_PATH, INITIAL_ADMIN } from './config.js';
 import { hashPassword } from './auth.js';
-import { buildSampleMinutePdf, savePrivateFile } from './storage.js';
 
 export function initDatabase(dbPath = DB_PATH) {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -137,143 +136,13 @@ function seedInitialData(db) {
   const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
   if (userCount > 0) return;
 
-  const insertUser = db.prepare(
+  // Cria apenas a conta do Administrador Geral; todas as seções iniciam 100% zeradas
+  db.prepare(
     'INSERT INTO users (name, email, password_hash, role, active) VALUES (?, ?, ?, ?, 1)'
+  ).run(
+    INITIAL_ADMIN.name,
+    INITIAL_ADMIN.email,
+    hashPassword(INITIAL_ADMIN.password),
+    'pastor'
   );
-
-  // Cria apenas a conta do Administrador Geral (configurável via variáveis de ambiente)
-  const pastorId = Number(
-    insertUser.run(
-      INITIAL_ADMIN.name,
-      INITIAL_ADMIN.email,
-      hashPassword(INITIAL_ADMIN.password),
-      'pastor'
-    ).lastInsertRowid
-  );
-
-  // 1. Agenda
-  const insertEvent = db.prepare(
-    'INSERT INTO agenda_events (title, event_date, event_time, location, created_by) VALUES (?, ?, ?, ?, ?)'
-  );
-  const sampleEvents = [
-    ['Escola Bíblica Dominical', '2027-03-07', '10:00', 'Templo'],
-    ['Culto de domingo', '2027-03-07', '18:00', 'Templo'],
-    ['Culto de quinta-feira', '2027-03-11', '19:30', 'Templo'],
-    ['Classe de batismo', '2027-03-14', '10:00', 'Sala 1']
-  ];
-  for (const [title, date, time, location] of sampleEvents) {
-    insertEvent.run(title, date, time, location, pastorId);
-  }
-
-  // 2. Pedidos de arte
-  const insertArt = db.prepare(
-    'INSERT INTO art_requests (title, deadline, ministry, format, assignee, status, briefing, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  );
-  const sampleArts = [
-    ['Culto de Missões', '2027-03-12', 'Missões', 'Feed', 'Comunicação', 'Em produção', 'Convite para o culto.'],
-    ['Classe de batismo', '2027-03-08', 'EBD', 'Stories', 'Comunicação', 'Recebido', 'Divulgação das inscrições.']
-  ];
-  for (const row of sampleArts) {
-    insertArt.run(...row, pastorId);
-  }
-
-  // 3. Planejamento semestral
-  const insertPlan = db.prepare(
-    'INSERT INTO semester_plans (project, period, team, objective, created_by) VALUES (?, ?, ?, ?, ?)'
-  );
-  const samplePlans = [
-    ['Formação de professores', '1º semestre', 'EBD', 'Organizar um encontro de capacitação.'],
-    ['Encontro de jovens', '2º semestre', 'Juventude', 'Preparar o retiro.']
-  ];
-  for (const row of samplePlans) {
-    insertPlan.run(...row, pastorId);
-  }
-
-  // 4. Escalas
-  const insertSchedule = db.prepare(
-    'INSERT INTO schedules (team, schedule_date, schedule_time, members, created_by) VALUES (?, ?, ?, ?, ?)'
-  );
-  const sampleSchedules = [
-    ['Recepção', '2027-03-07', '18:00', 'Ana e Carlos'],
-    ['Louvor', '2027-03-07', '18:00', 'Equipe A']
-  ];
-  for (const row of sampleSchedules) {
-    insertSchedule.run(...row, pastorId);
-  }
-
-  // 5. Atas de Reuniões (com PDFs reais ilustrativos no armazenamento privado)
-  const insertMinute = db.prepare(
-    'INSERT INTO minutes (title, meeting_date, meeting_type, agenda, file_id, created_by) VALUES (?, ?, ?, ?, ?, ?)'
-  );
-  const sampleMinutes = [
-    {
-      title: 'Ata 002 • Reunião de membros',
-      meeting_date: '2027-02-21',
-      meeting_type: 'Ordinária',
-      agenda: 'Planejamento do semestre',
-      filename: 'Ata_002_Reuniao_de_membros_2027-02-21.pdf'
-    },
-    {
-      title: 'Ata 001 • Reunião de membros',
-      meeting_date: '2027-01-17',
-      meeting_type: 'Extraordinária',
-      agenda: 'Composição das equipes',
-      filename: 'Ata_001_Reuniao_de_membros_2027-01-17.pdf'
-    }
-  ];
-  for (const m of sampleMinutes) {
-    const pdfBuf = buildSampleMinutePdf({
-      title: m.title,
-      date: m.meeting_date.split('-').reverse().join('/'),
-      type: m.meeting_type,
-      agenda: m.agenda
-    });
-    const saved = savePrivateFile(db, {
-      buffer: pdfBuf,
-      originalName: m.filename,
-      category: 'minutes_pdf',
-      uploadedBy: pastorId
-    });
-    insertMinute.run(m.title, m.meeting_date, m.meeting_type, m.agenda, saved.id, pastorId);
-  }
-
-  // 6. Diretoria da Igreja
-  const insertMember = db.prepare(
-    'INSERT INTO directory_members (name, year, group_name, role_title, created_by) VALUES (?, ?, ?, ?, ?)'
-  );
-  const sampleMembers = [
-    ['Carlos Lima', '2027', 'Diretoria', 'Presidente'],
-    ['Ana Souza', '2027', 'Diretoria', 'Secretária'],
-    ['Marcos Silva', '2027', 'Presbitério', 'Presbítero'],
-    ['Clara Reis', '2027', 'Liderança', 'Escola Bíblica Dominical'],
-    ['Daniel Alves', '2027', 'Liderança', 'Louvor'],
-    ['Lucas Gomes', '2027', 'Presbitério', 'Presbítero']
-  ];
-  for (const row of sampleMembers) {
-    insertMember.run(...row, pastorId);
-  }
-
-  // 7. Comunicados
-  const insertNotice = db.prepare(
-    'INSERT INTO notices (subject, notice_date, audience, message, author_label, created_by) VALUES (?, ?, ?, ?, ?, ?)'
-  );
-  const sampleNotices = [
-    [
-      'Início da classe de batismo',
-      '2027-03-05',
-      'Liderança e Diretoria Geral',
-      'A nova turma começa em 14 de março, às 10h, na sala 1. Peço aos líderes que encaminhem os nomes dos interessados à secretaria até o dia 11.',
-      'Pastor'
-    ],
-    [
-      'Reunião da diretoria',
-      '2027-03-01',
-      'Diretoria Geral',
-      'Vamos revisar a programação do semestre. Enviem as pautas à secretaria até sexta-feira.',
-      'Pastor'
-    ]
-  ];
-  for (const row of sampleNotices) {
-    insertNotice.run(...row, pastorId);
-  }
 }
