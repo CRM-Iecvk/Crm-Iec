@@ -1,0 +1,13 @@
+{
+  "name": "portal-iecvk",
+  "compatibility_date": "2026-01-01",
+  "pages_build_output_dir": "./public"
+  // Para deploy via CLI (wrangler), descomente abaixo com o database_id real do seu banco D1:
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "iecvk-db",
+  //     "database_id": "SEU_DATABASE_ID_AQUI"
+  //   }
+  // ]
+}

@@ -18,7 +18,25 @@ Acesse no navegador:
 http://127.0.0.1:3000
 ```
 
-## Como subir em produção (Render, Railway, VPS, Docker, etc.)
+## Como subir no Cloudflare Pages (recomendado — via GitHub)
+
+O projeto já inclui **Cloudflare Pages Functions** (`functions/api/[[path]].js`), migração SQL (`migrations/0001_init.sql`) e auto-inicialização do banco **Cloudflare D1** (SQLite serverless gratuito).
+
+1. No painel da Cloudflare, vá em **Storage & Databases → D1 SQL Database** e crie um banco (ex.: `iecvk-db`).
+2. Em **Workers & Pages → Create → Pages → Connect to Git**, conecte o repositório `CRM-Iecvk/Crm-Iec`:
+   - **Production branch:** `main`
+   - **Build command:** *(deixe vazio)*
+   - **Build output directory:** `public`
+3. Nas configurações do projeto criado (**Settings → Bindings → Add → D1 database**):
+   - **Variable name:** `DB`
+   - **D1 database:** selecione `iecvk-db` (em *Production* e *Preview*)
+4. Em **Settings → Variables and Secrets**, defina a conta do **Administrador Geral**:
+   - `ADMIN_NAME` (ex.: `Pr. Roberto Mendes`)
+   - `ADMIN_EMAIL` (ex.: `admin@iecvk.org.br`)
+   - `ADMIN_PASSWORD` *(como Secret)*
+5. Faça um novo deploy (ou um push na `main`). Na primeira requisição, todas as tabelas e o Administrador Geral são criados automaticamente no D1.
+
+## Como subir em servidor Node.js tradicional (Render, Railway, VPS, Docker)
 
 1. Configure as variáveis de ambiente (veja `.env.example`):
    - `PORT` (fornecida automaticamente pela plataforma; quando definida, o servidor escuta em `0.0.0.0`)

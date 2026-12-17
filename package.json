@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test tests/api.test.js"
+    "test": "node --test tests/api.test.js tests/cloudflare.test.js"
   },
   "engines": {
     "node": ">=22.5.0"
