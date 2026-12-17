@@ -24,12 +24,12 @@ const ROLE_META = {
   lideranca: {
     label: 'Liderança / Membro',
     shortLabel: 'Membro',
-    description: 'Visualiza todas as informações do portal e lança em agenda, pedidos de arte, planejamento e escalas; edita e exclui apenas seus próprios lançamentos.'
+    description: 'Visualiza todas as informações do portal e lança em agenda, pedidos de arte, planejamento, escalas e comunicados; edita e exclui apenas seus próprios lançamentos.'
   },
   comunicacao: {
     label: 'Comunicação',
     shortLabel: 'Comunicação',
-    description: 'Visualiza todas as informações do portal e lança em pedidos de arte e agenda; edita e exclui apenas seus próprios lançamentos.'
+    description: 'Visualiza todas as informações do portal e lança em pedidos de arte, agenda e comunicados; edita e exclui apenas seus próprios lançamentos.'
   }
 };
 
@@ -61,7 +61,7 @@ const PERMISSIONS = {
     schedules: { read: true, create: true, update: false, delete: false },
     minutes: { read: true, create: false, update: false, delete: false },
     directory: { read: true, create: false, update: false, delete: false },
-    notices: { read: true, create: false, update: false, delete: false },
+    notices: { read: true, create: true, update: false, delete: false },
     users: { read: false, create: false, update: false, delete: false }
   },
   comunicacao: {
@@ -71,7 +71,7 @@ const PERMISSIONS = {
     schedules: { read: true, create: false, update: false, delete: false },
     minutes: { read: true, create: false, update: false, delete: false },
     directory: { read: true, create: false, update: false, delete: false },
-    notices: { read: true, create: false, update: false, delete: false },
+    notices: { read: true, create: true, update: false, delete: false },
     users: { read: false, create: false, update: false, delete: false }
   }
 };
@@ -1532,7 +1532,7 @@ export async function onRequest(context) {
         const noticeDate = cleanStr(body.notice_date, 10);
         const audience = cleanStr(body.audience, 60);
         const message = cleanStr(body.message, 4000);
-        const authorLabel = user.role === 'pastor' ? 'Pastor' : user.roleShortLabel;
+        const authorLabel = user.role === 'pastor' ? 'Pastor' : user.name;
         if (!subject || !isIsoDate(noticeDate) || !ALLOWED_VALUES.noticeAudiences.includes(audience) || !message) {
           return errRes(400, 'Preencha assunto, data, destinatários e mensagem do comunicado.');
         }

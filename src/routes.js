@@ -814,7 +814,7 @@ export async function handleApiRequest(db, req, res, url) {
       const noticeDate = cleanStr(body.notice_date, 10);
       const audience = cleanStr(body.audience, 60);
       const message = cleanStr(body.message, 4000);
-      const authorLabel = user.role === 'pastor' ? 'Pastor' : user.roleShortLabel;
+      const authorLabel = user.role === 'pastor' ? 'Pastor' : user.name;
 
       if (!subject || !isIsoDate(noticeDate) || !ALLOWED_VALUES.noticeAudiences.includes(audience) || !message) {
         return sendError(res, 400, 'Preencha assunto, data, destinatários e mensagem do comunicado.');

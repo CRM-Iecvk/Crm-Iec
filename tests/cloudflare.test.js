@@ -215,3 +215,42 @@ test('CF Pages Function: cadastra membro da Diretoria com cargo livre (sem grupo
   assert.equal(member.role_title, 'Tesoureiro Geral');
   assert.equal(member.group_name, '');
 });
+
+test('CF Pages Function: membro comum pode publicar comunicado; outro membro vê mas não edita/exclui', async () => {
+  const loginA = await callCf('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'ana@iecvk.org.br', password: 'ana2027' }
+  });
+  const cookieA = loginA.headers.get('set-cookie').split(';')[0];
+
+  const loginB = await callCf('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'pedro@iecvk.org.br', password: 'pedro2027' }
+  });
+  const cookieB = loginB.headers.get('set-cookie').split(';')[0];
+
+  const createRes = await callCf('/api/notices', {
+    method: 'POST',
+    cookie: cookieA,
+    body: {
+      subject: 'Ensaio extra do louvor',
+      notice_date: '2026-12-20',
+      audience: 'Liderança e Diretoria Geral',
+      message: 'Nosso ensaio será às 18h no templo.'
+    }
+  });
+  assert.equal(createRes.status, 201);
+  const notice = (await createRes.json()).item;
+  assert.equal(notice.author_label, 'Ana Paula');
+
+  // Pedro vê o comunicado, mas não consegue editar nem excluir
+  const listB = await (await callCf('/api/notices', { cookie: cookieB })).json();
+  assert.ok(listB.items.some((n) => n.id === notice.id));
+
+  const delB = await callCf(`/api/notices/${notice.id}`, { method: 'DELETE', cookie: cookieB });
+  assert.equal(delB.status, 403);
+
+  // Ana consegue excluir o próprio comunicado
+  const delA = await callCf(`/api/notices/${notice.id}`, { method: 'DELETE', cookie: cookieA });
+  assert.equal(delA.status, 200);
+});

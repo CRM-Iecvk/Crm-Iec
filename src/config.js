@@ -36,12 +36,12 @@ export const ROLE_META = {
   lideranca: {
     label: 'Liderança / Membro',
     shortLabel: 'Membro',
-    description: 'Visualiza todas as informações do portal e lança em agenda, pedidos de arte, planejamento e escalas; edita e exclui apenas seus próprios lançamentos.'
+    description: 'Visualiza todas as informações do portal e lança em agenda, pedidos de arte, planejamento, escalas e comunicados; edita e exclui apenas seus próprios lançamentos.'
   },
   comunicacao: {
     label: 'Comunicação',
     shortLabel: 'Comunicação',
-    description: 'Visualiza todas as informações do portal e lança em pedidos de arte e agenda; edita e exclui apenas seus próprios lançamentos.'
+    description: 'Visualiza todas as informações do portal e lança em pedidos de arte, agenda e comunicados; edita e exclui apenas seus próprios lançamentos.'
   }
 };
 
@@ -73,7 +73,7 @@ export const PERMISSIONS = {
     schedules: { read: true, create: true, update: false, delete: false },
     minutes: { read: true, create: false, update: false, delete: false },
     directory: { read: true, create: false, update: false, delete: false },
-    notices: { read: true, create: false, update: false, delete: false },
+    notices: { read: true, create: true, update: false, delete: false },
     users: { read: false, create: false, update: false, delete: false }
   },
   comunicacao: {
@@ -83,7 +83,7 @@ export const PERMISSIONS = {
     schedules: { read: true, create: false, update: false, delete: false },
     minutes: { read: true, create: false, update: false, delete: false },
     directory: { read: true, create: false, update: false, delete: false },
-    notices: { read: true, create: false, update: false, delete: false },
+    notices: { read: true, create: true, update: false, delete: false },
     users: { read: false, create: false, update: false, delete: false }
   }
 };

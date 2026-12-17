@@ -6,7 +6,7 @@ const SECTIONS = [
   { key: 'schedules', name: 'Escalas', resource: 'schedules', action: 'Nova escala', desc: 'Consulte quem vai servir em cada horário.' },
   { key: 'minutes', name: 'Atas de Reuniões', resource: 'minutes', action: 'Anexar ata', desc: 'Arquivo da secretaria com as atas das reuniões de membros.' },
   { key: 'directory', name: 'Diretoria da Igreja', resource: 'directory', action: 'Adicionar pessoa', desc: 'Consulte as fotos e funções de cada gestão.' },
-  { key: 'notices', name: 'Comunicados', resource: 'notices', action: 'Novo comunicado', desc: 'Avisos do pastor para a liderança e a diretoria geral.' },
+  { key: 'notices', name: 'Comunicados', resource: 'notices', action: 'Novo comunicado', desc: 'Avisos e comunicados compartilhados entre os membros e a diretoria.' },
   { key: 'settings', name: 'Configurações', resource: null, action: '', desc: 'Preferências de acessibilidade, sua conta e gestão de acessos.' }
 ];
 
