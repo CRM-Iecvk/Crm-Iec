@@ -273,6 +273,9 @@ async function navigate(pageIndex) {
   state.filterStatus = '';
   state.filterPeriod = '';
   els.menu.classList.remove('open');
+  els.mobileMenuBtn.classList.remove('open');
+  els.mobileMenuBtn.setAttribute('aria-expanded', 'false');
+  els.mobileMenuBtn.textContent = 'Menu';
   els.userDropdown.classList.add('hidden');
   renderRail();
 
@@ -1055,7 +1058,7 @@ async function renderSettings() {
           : p.create && key !== 'users'
             ? '<span class="perm-own">Apenas próprios</span>'
             : '<span class="perm-no">—</span>';
-      return `<tr><td>${esc(label)}</td><td>${mark(p.read)}</td><td>${mark(p.create)}</td><td>${ownOrAll(p.update)}</td><td>${ownOrAll(p.delete)}</td></tr>`;
+      return `<tr><td class="perm-section">${esc(label)}</td><td data-label="Consultar">${mark(p.read)}</td><td data-label="Criar">${mark(p.create)}</td><td data-label="Editar">${ownOrAll(p.update)}</td><td data-label="Excluir">${ownOrAll(p.delete)}</td></tr>`;
     })
     .join('');
 
@@ -1065,7 +1068,7 @@ async function renderSettings() {
         <div class="card-head" style="margin-bottom:16px">
           <div>
             <h2>Gestão de Usuários e Perfis</h2>
-            <p class="page-subtitle">Apenas o perfil Pastor / Administrador pode criar contas e definir permissões.</p>
+            <p class="page-subtitle">Apenas o perfil Administrador Geral pode criar contas e definir permissões.</p>
           </div>
           <button type="button" class="btn primary sm" id="newUserBtn">+ Novo usuário</button>
         </div>
@@ -1073,9 +1076,9 @@ async function renderSettings() {
           ${state.cache.users
             .map(
               (u) => `
-              <div class="toggle-row">
-                <div>
-                  <strong>${esc(u.name)} ${u.id === state.user.id ? '<span class="tag" style="margin-left:8px;padding:2px 9px">Você</span>' : ''}</strong>
+              <div class="toggle-row user-row">
+                <div class="row-info">
+                  <strong>${esc(u.name)} ${u.id === state.user.id ? '<span class="tag" style="margin-left:6px;padding:2px 9px">Você</span>' : ''}</strong>
                   <small>${esc(u.email)} • ${esc(u.roleLabel)} • ${u.active ? 'Ativo' : 'Desativado'}</small>
                 </div>
                 <div class="record-actions">
@@ -1102,14 +1105,14 @@ async function renderSettings() {
           <h2>Acessibilidade</h2>
         </div>
         <div class="toggle-row">
-          <div>
+          <div class="row-info">
             <strong>Ampliar interface</strong>
             <small>Aumenta o tamanho geral de textos e controles.</small>
           </div>
           <input type="checkbox" class="switch" id="toggleLarge" ${isLarge ? 'checked' : ''} aria-label="Ampliar interface">
         </div>
         <div class="toggle-row">
-          <div>
+          <div class="row-info">
             <strong>Aumentar contraste</strong>
             <small>Fundo sólido e bordas de alto contraste para melhor leitura.</small>
           </div>
@@ -1122,16 +1125,16 @@ async function renderSettings() {
           <h2>Minha Conta</h2>
           <span class="tag">${esc(state.user.roleLabel)}</span>
         </div>
-        <p class="page-subtitle" style="margin-bottom:14px">${esc(state.user.name)} • ${esc(state.user.email)}</p>
-        <form id="changePasswordForm">
+        <p class="page-subtitle account-email">${esc(state.user.name)} • ${esc(state.user.email)}</p>
+        <form id="changePasswordForm" class="settings-form">
           <div class="form-grid-2">
-            <label style="font-size:13px;font-weight:600;color:#dbe6f0">
+            <label>
               Senha atual
-              <input name="currentPassword" type="password" required style="display:block;width:100%;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08)">
+              <input class="settings-input" name="currentPassword" type="password" required>
             </label>
-            <label style="font-size:13px;font-weight:600;color:#dbe6f0">
+            <label>
               Nova senha (mín. 6)
-              <input name="newPassword" type="password" minlength="6" required style="display:block;width:100%;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08)">
+              <input class="settings-input" name="newPassword" type="password" minlength="6" required>
             </label>
           </div>
           <button type="submit" class="btn sm primary" style="margin-top:12px">Atualizar senha</button>
@@ -1143,12 +1146,14 @@ async function renderSettings() {
       <div class="card-head">
         <h2>Permissões do seu perfil (${esc(state.user.roleLabel)})</h2>
       </div>
-      <table class="perm-table">
-        <thead>
-          <tr><th>Seção</th><th>Consultar</th><th>Criar</th><th>Editar</th><th>Excluir</th></tr>
-        </thead>
-        <tbody>${permRows}</tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="perm-table">
+          <thead>
+            <tr><th>Seção</th><th>Consultar</th><th>Criar</th><th>Editar</th><th>Excluir</th></tr>
+          </thead>
+          <tbody>${permRows}</tbody>
+        </table>
+      </div>
     </section>
 
     ${usersSection}
@@ -1632,7 +1637,10 @@ function initGlobalListeners() {
   });
 
   els.mobileMenuBtn.addEventListener('click', () => {
-    els.menu.classList.toggle('open');
+    const isOpen = els.menu.classList.toggle('open');
+    els.mobileMenuBtn.classList.toggle('open', isOpen);
+    els.mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+    els.mobileMenuBtn.textContent = isOpen ? 'Fechar' : 'Menu';
   });
 
   els.menu.addEventListener('click', (e) => {
